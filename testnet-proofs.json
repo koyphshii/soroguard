@@ -1,0 +1,39 @@
+{
+  "generated": true,
+  "generatedAt": "2026-12-20T16:21:47.441Z",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "senderAccount": "GACJXJ2M56SC7WUHS3P6NQ5EKGOTI4T2RCB7IHN63L6VCUK4L75Y7GTB",
+  "receiverAccount": "GD3WHA56KQ56SVLMMGNBZNK7JZKOIA7OM3ZEHAT6ICBFFE7U5NLJPPHC",
+  "blockedSimulation": {
+    "scenario": "infinite-approval-attack",
+    "verdict": "BLOCK",
+    "riskScore": 50,
+    "findingIds": [
+      "SG-04"
+    ],
+    "broadcasted": false
+  },
+  "transactions": [
+    {
+      "label": "Approved Soroban Native XLM SAC transfer (5 XLM)",
+      "type": "soroban_invoke_contract",
+      "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "hash": "cb497579cd50f643cf7396129ee60dd41b8d7ace276e61f3a8f8b4f95183fc1a",
+      "status": "SUCCESS",
+      "verdict": "ALLOW",
+      "riskScore": 0,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/cb497579cd50f643cf7396129ee60dd41b8d7ace276e61f3a8f8b4f95183fc1a"
+    },
+    {
+      "label": "Approved Classic Stellar Payment (2 XLM)",
+      "type": "classic_payment",
+      "hash": "dd7fd07b8bb4bd725846dc503a6c7be0ecce3973706ac01f895424d5c153e720",
+      "status": "SUCCESS",
+      "verdict": "ALLOW",
+      "riskScore": 0,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/dd7fd07b8bb4bd725846dc503a6c7be0ecce3973706ac01f895424d5c153e720"
+    }
+  ]
+}
