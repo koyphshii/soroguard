@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
   Copy,
   ExternalLink,
@@ -44,6 +45,11 @@ const INITIAL_POLICY: PolicyConfig = {
   ],
   blockedAddresses: [],
 };
+
+const ASCII_WATERMARK = `01001100  CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF  10110010
+00110101  simulateTransaction() -> footprint -> auth_tree -> scval_diff  010110
+11001010  SG-01..SG-12 deterministic rules  |  Protocol 30 Soroban RPC   100101
+01101001  SEP-41 approve() cap  |  SetOptions hijack  |  AccountMerge    001110`;
 
 function shortAddr(addr?: string): string {
   if (!addr) return "-";
@@ -91,6 +97,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<"findings" | "diffs" | "auth" | "raw">("findings");
   const [proofs, setProofs] = useState<ProofRecord | null>(null);
   const [registryStatus, setRegistryStatus] = useState<string>("");
+  const [syncedLedger, setSyncedLedger] = useState<number | null>(null);
 
   async function loadOnChainPolicy() {
     const reg = proofs?.policyRegistryContract;
@@ -101,6 +108,7 @@ export default function App() {
       const data = await loadOnChainPolicyApi(reg.contractId, reg.deployerAccount, "testnet");
       if (data.found && data.policy) {
         setPolicy(data.policy);
+        setSyncedLedger(data.updatedLedger ?? null);
         setRegistryStatus(
           `Synced live on-chain policy from ${shortAddr(reg.contractId)}: outflow cap ${data.policy.maxOutflowXlm} XLM, approval cap ${data.policy.maxApprovalTokens} tokens (ledger #${data.updatedLedger ?? "?"})`
         );
@@ -178,13 +186,20 @@ export default function App() {
       ? "var(--warn)"
       : "var(--allow)";
 
+  const verdictLabel =
+    report?.verdict === "BLOCK"
+      ? "Transaction Blocked"
+      : report?.verdict === "WARN"
+      ? "Policy Warning"
+      : "Verified Safe";
+
   return (
     <>
       <div className="topbar-wrap">
         <header className="topbar">
           <div className="brand">
             <div className="brand-mark">
-              <Shield size={15} />
+              <Shield size={14} strokeWidth={2.4} />
             </div>
             <div className="brand-name">
               <h1>SoroGuard</h1>
@@ -250,7 +265,7 @@ export default function App() {
             <button
               type="button"
               className="btn-tiny"
-              style={{ color: "var(--allow)", borderColor: "var(--allow-border)" }}
+              style={{ color: "var(--lime)", borderColor: "var(--lime-border)" }}
               onClick={() => setRegistryStatus("")}
             >
               dismiss
@@ -265,7 +280,7 @@ export default function App() {
             <section className="panel">
               <div className="panel-header">
                 <h3 className="panel-title">
-                  <Play size={12} /> Testnet Scenarios
+                  <Play size={11} /> Testnet Scenarios
                 </h3>
                 <span className="panel-meta">{scenarios.length} live</span>
               </div>
@@ -291,7 +306,7 @@ export default function App() {
             <section className="panel">
               <div className="panel-header">
                 <h3 className="panel-title">
-                  <Sliders size={12} /> Firewall Policy
+                  <Sliders size={11} /> Firewall Policy
                 </h3>
                 <span className="panel-meta">12 rules</span>
               </div>
@@ -371,7 +386,7 @@ export default function App() {
               <section className="panel">
                 <div className="panel-header">
                   <h3 className="panel-title">
-                    <CheckCircle2 size={12} /> Verified Testnet Proofs
+                    <CheckCircle2 size={11} /> Verified Testnet Proofs
                   </h3>
                   <span className="panel-meta">{proofs.transactions.length} txs</span>
                 </div>
@@ -417,7 +432,7 @@ export default function App() {
               <form onSubmit={analyzeInput}>
                 <div className="panel-header">
                   <h3 className="panel-title">
-                    <FileCode2 size={12} /> Transaction Envelope XDR or Tx Hash
+                    <FileCode2 size={11} /> Transaction Envelope XDR or Tx Hash
                   </h3>
                   <button className="btn-primary" type="submit" disabled={loading}>
                     <Terminal size={12} />
@@ -439,75 +454,96 @@ export default function App() {
             {error && <div className="error-box">{error}</div>}
 
             {!report && !loading && (
-              <section className="panel">
-                <div className="empty-workbench">
-                  <div className="empty-head">
-                    <div>
-                      <h2>Pre-sign simulation and policy workbench</h2>
-                      <p>
-                        Simulate Stellar and Soroban transactions against live RPC before signing.
-                        Decode authorization trees, ledger state diffs, and 12 deterministic attack rules.
-                      </p>
-                    </div>
-                    <div className="empty-actions">
+              <div className="aztec-grid">
+                <div className="deck-wrap">
+                  <div className="deck-ghost-2" />
+                  <div className="deck-ghost-1" />
+                  <div className="deck-front">
+                    <div className="deck-top">
+                      <h2 className="deck-headline">
+                        Pre-sign firewall
+                        <br />
+                        for Soroban
+                      </h2>
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="circle-cta"
+                        title="Run live Infinite Approval Attack simulation"
                         onClick={() => runScenario("infinite-approval-attack")}
                       >
-                        <Play size={12} /> Test Attack Scenario
+                        <ArrowUpRight size={20} strokeWidth={2.2} />
                       </button>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => runScenario("safe-soroban-transfer")}
-                      >
-                        Test Safe 5 XLM Transfer
-                      </button>
+                    </div>
+
+                    <div className="deck-ascii" aria-hidden="true">
+                      {ASCII_WATERMARK}
+                    </div>
+
+                    <p className="deck-copy">
+                      Every transaction envelope is simulated live on Stellar RPC before signing.
+                      SoroGuard expands nested authorization trees, decodes ledger state diffs, and
+                      blocks wallet drains before they hit the chain.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="aztec-right">
+                  <div className="metric-card">
+                    <div className="metric-kicker">SOROBAN POLICY REGISTRY</div>
+                    <div className="metric-value">Protocol 30</div>
+                    <div className="metric-sub">Live Testnet WASM policy contract</div>
+                  </div>
+
+                  <div className="metric-card">
+                    <div className="metric-kicker">ACTIVE SPEND CAP</div>
+                    <div className="metric-value">{policy.maxOutflowXlm} XLM</div>
+                    <div className="metric-sub">
+                      {syncedLedger
+                        ? `Synced live from Testnet ledger #${syncedLedger}`
+                        : "Sync on-chain policy or tune caps on the left"}
                     </div>
                   </div>
 
-                  <div className="cap-grid">
-                    <div className="cap-cell">
-                      <div className="cap-code">01 / SOROBAN RPC SIMULATION</div>
-                      <p className="cap-desc">
-                        Runs real simulateTransaction against Testnet or Mainnet RPC and extracts ledger footprint and resource fees.
-                      </p>
-                    </div>
-                    <div className="cap-cell">
-                      <div className="cap-code">02 / AUTH TREE EXPANSION</div>
-                      <p className="cap-desc">
-                        Walks nested SorobanAuthorizedInvocation trees to flag hidden sub-calls, SEP-41 infinite approvals, and WASM upgrades.
-                      </p>
-                    </div>
-                    <div className="cap-cell">
-                      <div className="cap-code">03 / LEDGER STATE DIFFS</div>
-                      <p className="cap-desc">
-                        Decodes before/after ScVal contract entries and balance outflows so signers see exact asset movement.
-                      </p>
-                    </div>
-                    <div className="cap-cell">
-                      <div className="cap-code">04 / ON-CHAIN POLICY REGISTRY</div>
-                      <p className="cap-desc">
-                        Reads wallet caps from the deployed Protocol 30 Soroban PolicyRegistry contract and anchors verdict receipts.
-                      </p>
-                    </div>
+                  <div className="metric-card">
+                    <div className="metric-kicker">DETERMINISTIC ENGINE</div>
+                    <div className="metric-value">12 Rules</div>
+                    <div className="metric-sub">SEP-41 approvals, signer hijacks &amp; diffs</div>
+                  </div>
+
+                  <div className="aztec-btn-row">
+                    <button
+                      type="button"
+                      className="aztec-action-btn"
+                      onClick={() => runScenario("infinite-approval-attack")}
+                    >
+                      TEST ATTACK
+                      <br />
+                      SCENARIO
+                    </button>
+                    <button
+                      type="button"
+                      className="aztec-action-btn"
+                      onClick={() => runScenario("safe-soroban-transfer")}
+                    >
+                      TEST SAFE
+                      <br />
+                      5 XLM TX
+                    </button>
                   </div>
                 </div>
-              </section>
+              </div>
             )}
 
             {report && (
               <>
                 <div className={`verdict-banner ${report.verdict}`}>
                   <div className="verdict-left">
-                    {report.verdict === "ALLOW" && <ShieldCheck size={24} color="var(--allow)" />}
-                    {report.verdict === "WARN" && <AlertTriangle size={24} color="var(--warn)" />}
-                    {report.verdict === "BLOCK" && <ShieldAlert size={24} color="var(--block)" />}
+                    {report.verdict === "ALLOW" && <ShieldCheck size={28} color="var(--allow)" />}
+                    {report.verdict === "WARN" && <AlertTriangle size={28} color="var(--warn)" />}
+                    {report.verdict === "BLOCK" && <ShieldAlert size={28} color="var(--block)" />}
                     <div>
-                      <h2 className={`verdict-title ${report.verdict}`}>
-                        VERDICT: {report.verdict}
-                      </h2>
+                      <div className="verdict-kicker">VERDICT: {report.verdict}</div>
+                      <h2 className={`verdict-title ${report.verdict}`}>{verdictLabel}</h2>
                       <div className="verdict-sub">
                         {report.findings.length === 0
                           ? `Passed all 12 security checks on ${report.network}. Safe to sign.`
@@ -686,7 +722,9 @@ export default function App() {
                                     <td>{sc.kind}</td>
                                     <td>
                                       <div>{sc.ledgerKeyType}</div>
-                                      <div style={{ color: "var(--muted)", fontSize: 10.5 }}>{sc.keySummary.slice(0, 48)}</div>
+                                      <div style={{ color: "var(--muted)", fontSize: 10.5 }}>
+                                        {sc.keySummary.slice(0, 48)}
+                                      </div>
                                     </td>
                                     <td style={{ fontSize: 10.5, color: "var(--text-2)" }}>
                                       {sc.before !== undefined ? JSON.stringify(sc.before) : "-"}
