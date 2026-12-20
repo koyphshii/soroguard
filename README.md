@@ -52,10 +52,12 @@ In the UI, you can:
 2. Click any of the 6 **Testnet Scenarios** (auto-funded via Friendbot and simulated live against `https://soroban-testnet.stellar.org`).
 3. Paste any base64 Transaction Envelope XDR or 64-character Testnet/Mainnet transaction hash.
 
-## Screenshots
+## Screenshots & Demo Video
 
-Live web workbench: https://koyphshii.github.io/soroguard/
+- **Live web workbench:** https://koyphshii.github.io/soroguard/
+- **Narrated HD demo video (72s, spotlighted with subtitles):** https://koyphshii.github.io/soroguard/demo.mp4
 
+![Live Protocol 30 PolicyRegistry contract proofs and formal invariants](docs/screenshots/slide_01_contract.png)
 ![Live on-chain policy sync from Protocol 30 PolicyRegistry](docs/screenshots/slide_02_policy_sync.png)
 ![Blocking an unbounded SEP-41 token approval attack pre-sign](docs/screenshots/slide_03_block_attack.png)
 ![Decoded Soroban authorization tree from live Testnet RPC](docs/screenshots/slide_04_auth_tree.png)
@@ -64,7 +66,7 @@ Live web workbench: https://koyphshii.github.io/soroguard/
 ### Other commands
 
 ```bash
-# TypeScript unit tests (15 tests covering all 12 rules, ScVal decoding, auth trees, policy presets)
+# TypeScript unit + formal property-based soundness tests (21 tests: 12 rules + INV-TS1..TS6)
 npm test
 
 # Typecheck & build production bundle (also browser-standalone compatible for static hosting)
