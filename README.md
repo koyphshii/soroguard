@@ -48,9 +48,18 @@ That starts both:
 - Local API server: `http://127.0.0.1:8787`
 
 In the UI, you can:
-1. Click **Sync Policy From Contract** under Verified Testnet Proofs to fetch the live on-chain policy from `CCIWLQY7...N4AF` on Stellar Testnet.
-2. Click any of the 6 **Live Testnet Scenarios** (auto-funded via Friendbot and simulated live against `https://soroban-testnet.stellar.org`).
+1. Click **Sync On-Chain Policy** in the top header bar to fetch the live on-chain policy from `CCIWLQ...RN4AF` on Stellar Testnet.
+2. Click any of the 6 **Testnet Scenarios** (auto-funded via Friendbot and simulated live against `https://soroban-testnet.stellar.org`).
 3. Paste any base64 Transaction Envelope XDR or 64-character Testnet/Mainnet transaction hash.
+
+## Screenshots
+
+Live web workbench: https://koyphshii.github.io/soroguard/
+
+![Live on-chain policy sync from Protocol 30 PolicyRegistry](docs/screenshots/slide_02_policy_sync.png)
+![Blocking an unbounded SEP-41 token approval attack pre-sign](docs/screenshots/slide_03_block_attack.png)
+![Decoded Soroban authorization tree from live Testnet RPC](docs/screenshots/slide_04_auth_tree.png)
+![Safe 5 XLM Soroban SAC transfer with balance deltas and ScVal ledger diffs](docs/screenshots/slide_05_safe_diffs.png)
 
 ### Other commands
 
