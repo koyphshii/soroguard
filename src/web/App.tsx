@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Copy,
   ExternalLink,
   FileCode2,
@@ -98,6 +100,8 @@ export default function App() {
   const [proofs, setProofs] = useState<ProofRecord | null>(null);
   const [registryStatus, setRegistryStatus] = useState<string>("");
   const [syncedLedger, setSyncedLedger] = useState<number | null>(null);
+  const [showGuards, setShowGuards] = useState<boolean>(false);
+  const [showProofs, setShowProofs] = useState<boolean>(false);
 
   async function loadOnChainPolicy() {
     const reg = proofs?.policyRegistryContract;
@@ -205,7 +209,6 @@ export default function App() {
               <h1>SoroGuard</h1>
               <span className="proto-tag">PROTOCOL 30</span>
             </div>
-            <span className="brand-sub">Pre-flight transaction firewall for Stellar &amp; Soroban</span>
           </div>
 
           <div className="topbar-right">
@@ -285,35 +288,44 @@ export default function App() {
                 <span className="panel-meta">{scenarios.length} live</span>
               </div>
               <div className="scenario-list">
-                {scenarios.map((sc) => (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    className={`scenario-btn ${activeScenario === sc.id ? "active" : ""}`}
-                    onClick={() => runScenario(sc.id)}
-                    disabled={loading}
-                  >
-                    <div className="scenario-top">
-                      <span className="scenario-name">{sc.label}</span>
-                      <span className={`badge ${sc.expectedVerdict}`}>{sc.expectedVerdict}</span>
-                    </div>
-                    <div className="scenario-desc">{sc.description}</div>
-                  </button>
-                ))}
+                {scenarios.map((sc) => {
+                  const isActive = activeScenario === sc.id;
+                  return (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      className={`scenario-btn ${isActive ? "active" : ""}`}
+                      onClick={() => runScenario(sc.id)}
+                      disabled={loading}
+                    >
+                      <div className="scenario-top">
+                        <span className="scenario-name">{sc.label}</span>
+                        <span className={`badge ${sc.expectedVerdict}`}>{sc.expectedVerdict}</span>
+                      </div>
+                      {isActive && <div className="scenario-desc">{sc.description}</div>}
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
             <section className="panel">
               <div className="panel-header">
                 <h3 className="panel-title">
-                  <Sliders size={11} /> Firewall Policy
+                  <Sliders size={11} /> Policy Caps
                 </h3>
-                <span className="panel-meta">12 rules</span>
+                <button
+                  type="button"
+                  className="btn-tiny"
+                  onClick={() => setShowGuards((v) => !v)}
+                >
+                  {showGuards ? "hide guards" : "guards"}
+                </button>
               </div>
               <div className="panel-body">
                 <div className="policy-caps">
                   <div className="field">
-                    <label>Outflow Cap (XLM)</label>
+                    <label>Outflow (XLM)</label>
                     <input
                       type="number"
                       value={policy.maxOutflowXlm}
@@ -323,7 +335,7 @@ export default function App() {
                     />
                   </div>
                   <div className="field">
-                    <label>SEP-41 Approval Cap</label>
+                    <label>Approval Cap</label>
                     <input
                       type="number"
                       value={policy.maxApprovalTokens}
@@ -337,119 +349,124 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="toggle-list">
-                  <label className="toggle-row">
-                    <span>Block SetOptions signer hijacks</span>
-                    <input
-                      type="checkbox"
-                      checked={policy.blockSignerChanges}
-                      onChange={(e) =>
-                        setPolicy({ ...policy, blockSignerChanges: e.target.checked })
-                      }
-                    />
-                  </label>
-                  <label className="toggle-row">
-                    <span>Block AccountMerge drains</span>
-                    <input
-                      type="checkbox"
-                      checked={policy.blockAccountMerge}
-                      onChange={(e) =>
-                        setPolicy({ ...policy, blockAccountMerge: e.target.checked })
-                      }
-                    />
-                  </label>
-                  <label className="toggle-row">
-                    <span>Block contract WASM upgrades</span>
-                    <input
-                      type="checkbox"
-                      checked={policy.blockContractUpgrades}
-                      onChange={(e) =>
-                        setPolicy({ ...policy, blockContractUpgrades: e.target.checked })
-                      }
-                    />
-                  </label>
-                  <label className="toggle-row">
-                    <span>Require finite timebounds</span>
-                    <input
-                      type="checkbox"
-                      checked={policy.requireTimebounds}
-                      onChange={(e) =>
-                        setPolicy({ ...policy, requireTimebounds: e.target.checked })
-                      }
-                    />
-                  </label>
-                </div>
+                {showGuards && (
+                  <div className="toggle-list">
+                    <label className="toggle-row">
+                      <span>Block SetOptions signer hijacks</span>
+                      <input
+                        type="checkbox"
+                        checked={policy.blockSignerChanges}
+                        onChange={(e) =>
+                          setPolicy({ ...policy, blockSignerChanges: e.target.checked })
+                        }
+                      />
+                    </label>
+                    <label className="toggle-row">
+                      <span>Block AccountMerge drains</span>
+                      <input
+                        type="checkbox"
+                        checked={policy.blockAccountMerge}
+                        onChange={(e) =>
+                          setPolicy({ ...policy, blockAccountMerge: e.target.checked })
+                        }
+                      />
+                    </label>
+                    <label className="toggle-row">
+                      <span>Block contract WASM upgrades</span>
+                      <input
+                        type="checkbox"
+                        checked={policy.blockContractUpgrades}
+                        onChange={(e) =>
+                          setPolicy({ ...policy, blockContractUpgrades: e.target.checked })
+                        }
+                      />
+                    </label>
+                    <label className="toggle-row">
+                      <span>Require finite timebounds</span>
+                      <input
+                        type="checkbox"
+                        checked={policy.requireTimebounds}
+                        onChange={(e) =>
+                          setPolicy({ ...policy, requireTimebounds: e.target.checked })
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
             </section>
 
             {proofs?.generated && proofs.transactions.length > 0 && (
               <section className="panel">
-                <div className="panel-header">
-                  <h3 className="panel-title">
+                <button
+                  type="button"
+                  className={`panel-header-btn ${showProofs ? "open" : ""}`}
+                  onClick={() => setShowProofs((v) => !v)}
+                >
+                  <span className="panel-title">
                     <CheckCircle2 size={11} /> Verified Testnet Proofs
-                  </h3>
-                  <span className="panel-meta">{proofs.transactions.length} txs</span>
-                </div>
-                <div>
-                  {proofs.transactions.map((tx) => (
-                    <div key={tx.hash} className="proof-row">
-                      <div className="proof-label">{tx.label}</div>
-                      <div className="proof-actions">
-                        <div className="proof-left">
-                          <span className={`badge ${tx.verdict}`}>{tx.verdict}</span>
-                          <span className="proof-hash">{shortHash(tx.hash)}</span>
-                        </div>
-                        <div className="proof-left">
-                          <button
-                            type="button"
-                            className="btn-tiny"
-                            onClick={() => {
-                              setNetwork("testnet");
-                              setInputText(tx.hash);
-                            }}
-                          >
-                            load
-                          </button>
-                          <a
-                            className="proof-link"
-                            href={tx.explorerUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            tx <ExternalLink size={10} />
-                          </a>
+                  </span>
+                  <span className="panel-meta">
+                    {proofs.transactions.length} txs
+                    {showProofs ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                  </span>
+                </button>
+                {showProofs && (
+                  <div>
+                    {proofs.transactions.map((tx) => (
+                      <div key={tx.hash} className="proof-row">
+                        <div className="proof-label">{tx.label}</div>
+                        <div className="proof-actions">
+                          <div className="proof-left">
+                            <span className={`badge ${tx.verdict}`}>{tx.verdict}</span>
+                            <span className="proof-hash">{shortHash(tx.hash)}</span>
+                          </div>
+                          <div className="proof-left">
+                            <button
+                              type="button"
+                              className="btn-tiny"
+                              onClick={() => {
+                                setNetwork("testnet");
+                                setInputText(tx.hash);
+                              }}
+                            >
+                              load
+                            </button>
+                            <a
+                              className="proof-link"
+                              href={tx.explorerUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              tx <ExternalLink size={10} />
+                            </a>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </section>
             )}
           </aside>
 
           <main className="main-col">
-            <section className="panel">
-              <form onSubmit={analyzeInput}>
-                <div className="panel-header">
-                  <h3 className="panel-title">
-                    <FileCode2 size={11} /> Transaction Envelope XDR or Tx Hash
-                  </h3>
-                  <button className="btn-primary" type="submit" disabled={loading}>
-                    <Terminal size={12} />
-                    {loading ? "Simulating RPC..." : "Run Pre-Flight Check"}
-                  </button>
-                </div>
-                <div className="panel-body">
-                  <div className="field">
-                    <textarea
-                      placeholder="Paste base64 Stellar TransactionEnvelope XDR or a 64-character Testnet/Mainnet tx hash, or pick a live scenario on the left."
-                      value={inputText}
-                      onChange={(e) => setInputText(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </form>
-            </section>
+            <form className="cmd-bar" onSubmit={analyzeInput}>
+              <span className="cmd-icon">
+                <FileCode2 size={14} />
+              </span>
+              <input
+                type="text"
+                className="cmd-input"
+                placeholder="Paste base64 Stellar TransactionEnvelope XDR or a 64-char Testnet/Mainnet tx hash..."
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+              />
+              <button className="btn-primary" type="submit" disabled={loading}>
+                <Terminal size={12} />
+                {loading ? "Simulating..." : "Run Pre-Flight Check"}
+              </button>
+            </form>
 
             {error && <div className="error-box">{error}</div>}
 
@@ -494,7 +511,7 @@ export default function App() {
                     <div className="metric-sub">Live Testnet WASM policy contract</div>
                   </div>
 
-                  <div className="metric-card">
+                  <div className="metric-card" data-testid="cap-metric-card">
                     <div className="metric-kicker">ACTIVE SPEND CAP</div>
                     <div className="metric-value">{policy.maxOutflowXlm} XLM</div>
                     <div className="metric-sub">
@@ -607,7 +624,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <section className="panel">
+                <section className="panel" data-testid="inspector-panel">
                   <div className="tabs">
                     <button
                       type="button"
@@ -674,7 +691,7 @@ export default function App() {
                             No direct balance changes detected.
                           </p>
                         ) : (
-                          <table className="mono-table" style={{ marginBottom: 16 }}>
+                          <table className="mono-table" data-testid="balances-table" style={{ marginBottom: 16 }}>
                             <thead>
                               <tr>
                                 <th>Account</th>
@@ -706,7 +723,7 @@ export default function App() {
                             No Soroban contract state changes (classic transaction or simulation skipped).
                           </p>
                         ) : (
-                          <div className="table-wrap">
+                          <div className="table-wrap" data-testid="state-table-wrap">
                             <table className="mono-table state-table">
                               <thead>
                                 <tr>
