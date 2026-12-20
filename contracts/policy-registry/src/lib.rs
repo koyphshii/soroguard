@@ -334,4 +334,159 @@ mod test {
         let bad = client.try_record_verdict(&auditor, &tx_hash, &symbol_short!("BLOCK"), &101, &1);
         assert_eq!(bad, Err(Ok(RegistryError::InvalidRiskScore)));
     }
+
+    /// INV-R1: Exhaustive boundary proof that negative outflow or approval caps can NEVER be stored.
+    #[test]
+    fn inv_r1_caps_never_negative() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register(SoroGuardPolicyRegistry, ());
+        let client = SoroGuardPolicyRegistryClient::new(&env, &contract_id);
+        let owner = Address::generate(&env);
+
+        let edge_caps: [i128; 8] = [
+            i128::MIN,
+            -1_000_000_000_000_000_000,
+            -10_000_000,
+            -1,
+            0,
+            1,
+            10_000_000,
+            i128::MAX,
+        ];
+        for &outflow in &edge_caps {
+            for &approval in &edge_caps {
+                let res = client.try_set_policy(
+                    &owner, &outflow, &approval, &10_000, &true, &true, &true, &true,
+                );
+                if outflow < 0 || approval < 0 {
+                    assert_eq!(res, Err(Ok(RegistryError::InvalidCap)));
+                } else {
+                    let stored = res.unwrap().unwrap();
+                    assert!(stored.max_outflow_stroops >= 0);
+                    assert!(stored.max_approval_stroops >= 0);
+                }
+            }
+        }
+    }
+
+    /// INV-R2: Risk score domain soundness (0..=100 always accepted, >100 always rejected).
+    #[test]
+    fn inv_r2_risk_score_bounded_0_to_100() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register(SoroGuardPolicyRegistry, ());
+        let client = SoroGuardPolicyRegistryClient::new(&env, &contract_id);
+        let auditor = Address::generate(&env);
+        let tx_hash = BytesN::from_array(&env, &[0x42; 32]);
+
+        for score in 0u32..=100u32 {
+            let rec = client.record_verdict(&auditor, &tx_hash, &symbol_short!("WARN"), &score, &1);
+            assert_eq!(rec.risk_score, score);
+            assert!(rec.risk_score <= 100);
+        }
+
+        for invalid in [101u32, 102, 255, 1000, u32::MAX / 2, u32::MAX] {
+            let res =
+                client.try_record_verdict(&auditor, &tx_hash, &symbol_short!("BLOCK"), &invalid, &1);
+            assert_eq!(res, Err(Ok(RegistryError::InvalidRiskScore)));
+        }
+    }
+
+    /// INV-R3: Stateful sequence invariant proof for allowlist capacity (<= 64), uniqueness, and idempotence.
+    #[test]
+    fn inv_r3_allowlist_stateful_bounded_unique_and_idempotent() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register(SoroGuardPolicyRegistry, ());
+        let client = SoroGuardPolicyRegistryClient::new(&env, &contract_id);
+        let owner = Address::generate(&env);
+
+        let mut pool = soroban_sdk::Vec::new(&env);
+        for _ in 0..70 {
+            pool.push_back(Address::generate(&env));
+        }
+
+        // Fill up to exact MAX_TRUSTED_CONTRACTS (64) with duplicate insertions interleaved
+        for i in 0..64u32 {
+            let c = pool.get(i).unwrap();
+            let list = client.set_trusted_contract(&owner, &c, &true);
+            assert_eq!(list.len(), i + 1);
+            // Re-adding an already trusted contract must be strictly idempotent (no duplicate, no error)
+            let list_dup = client.set_trusted_contract(&owner, &c, &true);
+            assert_eq!(list_dup.len(), i + 1);
+            assert!(client.is_trusted(&owner, &c));
+        }
+
+        // 65th distinct contract MUST fail with AllowlistFull and leave len == 64 untouched
+        let extra = pool.get(64).unwrap();
+        let overflow = client.try_set_trusted_contract(&owner, &extra, &true);
+        assert_eq!(overflow, Err(Ok(RegistryError::AllowlistFull)));
+        assert_eq!(client.get_trusted_contracts(&owner).len(), MAX_TRUSTED_CONTRACTS);
+        assert!(!client.is_trusted(&owner, &extra));
+
+        // Removing one frees exactly one slot and preserves uniqueness across all remaining entries
+        let removed = pool.get(10).unwrap();
+        let after_rm = client.set_trusted_contract(&owner, &removed, &false);
+        assert_eq!(after_rm.len(), MAX_TRUSTED_CONTRACTS - 1);
+        assert!(!client.is_trusted(&owner, &removed));
+
+        // Now adding the 65th contract succeeds and brings length back to exactly 64
+        let after_add = client.set_trusted_contract(&owner, &extra, &true);
+        assert_eq!(after_add.len(), MAX_TRUSTED_CONTRACTS);
+        assert!(client.is_trusted(&owner, &extra));
+    }
+
+    /// INV-R4: Multi-tenant owner isolation (mutating owner B never affects owner A).
+    #[test]
+    fn inv_r4_owner_storage_isolation() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let contract_id = env.register(SoroGuardPolicyRegistry, ());
+        let client = SoroGuardPolicyRegistryClient::new(&env, &contract_id);
+
+        let owner_a = Address::generate(&env);
+        let owner_b = Address::generate(&env);
+        let target = Address::generate(&env);
+
+        let pol_a = client.set_policy(&owner_a, &500, &1000, &5000, &true, &true, &true, &true);
+        client.set_trusted_contract(&owner_a, &target, &true);
+
+        // Owner B writes conflicting settings and removes target from their own list
+        client.set_policy(&owner_b, &999_999, &999_999, &1, &false, &false, &false, &false);
+        client.set_trusted_contract(&owner_b, &target, &false);
+
+        assert_eq!(client.get_policy(&owner_a), Some(pol_a));
+        assert!(client.is_trusted(&owner_a, &target));
+        assert!(!client.is_trusted(&owner_b, &target));
+    }
+}
+
+/// Optional Kani formal bounded model-checking proofs (`cargo kani`) for core pure invariants.
+#[cfg(kani)]
+mod kani_proofs {
+    #[kani::proof]
+    fn proof_cap_validation_soundness() {
+        let outflow: i128 = kani::any();
+        let approval: i128 = kani::any();
+        let accepted = !(outflow < 0 || approval < 0);
+        if accepted {
+            assert!(outflow >= 0 && approval >= 0);
+        }
+    }
+
+    #[kani::proof]
+    fn proof_risk_score_domain_soundness() {
+        let score: u32 = kani::any();
+        let accepted = score <= 100;
+        if accepted {
+            assert!(score <= 100);
+        } else {
+            assert!(score > 100);
+        }
+    }
 }

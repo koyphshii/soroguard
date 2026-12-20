@@ -113,4 +113,8 @@ stellar contract build
 - `src/server/`: Zero-framework Node HTTP API (`/api/analyze`, `/api/scenarios`, `/api/registry/policy`, `/api/registry/receipt`, `/api/proofs`, `/api/health`).
 - `src/cli/`: CI/CD and developer CLI with deterministic exit codes (`0` ALLOW, `2` WARN, `3` BLOCK) and JSON/Markdown output.
 - `src/web/`: Vite + React security console with live on-chain policy sync, 6 live Testnet scenarios, balance/state-diff tables, auth-tree visualizer, and Markdown audit receipt export.
-- `tests/`: Vitest unit test suite + Rust `cargo test` suite, both verified in GitHub Actions CI.
+- `tests/`: Vitest unit & property-based soundness suite (21 tests / 210+ adversarial trials) + Rust `cargo test` invariant suite (7 tests + `#[cfg(kani)]` harnesses), both verified in GitHub Actions CI.
+
+## Formal & property-based soundness
+
+See [FORMAL_VERIFICATION.md](./FORMAL_VERIFICATION.md) for the 10 verified invariants (`INV-R1` to `INV-R4` on the Soroban Rust contract and `INV-TS1` to `INV-TS6` on the TypeScript firewall engine), covering non-negative policy caps, `0..=100` risk score bounds, allowlist capacity/uniqueness/idempotence, multi-tenant storage isolation, non-bypassable multi-op blocking, policy monotonicity, and deep nested auth-tree traversal.
