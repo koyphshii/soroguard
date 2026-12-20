@@ -12,6 +12,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { TESTNET_NATIVE_XLM_SAC } from "../core/policy.js";
+import { filledBytes } from "../core/bytes.js";
 import { HORIZON_ENDPOINTS, RPC_ENDPOINTS } from "../core/rpcSimulator.js";
 
 export interface ScenarioDescriptor {
@@ -262,9 +263,9 @@ export async function buildScenarioXdr(scenarioId: string): Promise<{
 
   // contract-upgrade-hijack
   const unknownContract = new Contract(
-    Address.contract(Buffer.alloc(32, 0xab)).toString()
+    Address.contract(filledBytes(32, 0xab)).toString()
   );
-  const fakeWasmHash = xdr.ScVal.scvBytes(Buffer.alloc(32, 0xde));
+  const fakeWasmHash = xdr.ScVal.scvBytes(filledBytes(32, 0xde));
   const tx = new TransactionBuilder(account, {
     fee: "100000",
     networkPassphrase: Networks.TESTNET,

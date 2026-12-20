@@ -1,4 +1,5 @@
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { bytesToHex } from "./bytes.js";
 
 const STROOPS_PER_UNIT = 10_000_000n;
 
@@ -26,12 +27,11 @@ export function toJsonSafe(value: unknown, depth = 0): unknown {
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return value;
   }
-  if (value instanceof Uint8Array || Buffer.isBuffer(value)) {
-    const buf = Buffer.from(value);
-    if (buf.length <= 64) {
-      return `0x${buf.toString("hex")}`;
+  if (value instanceof Uint8Array) {
+    if (value.length <= 64) {
+      return `0x${bytesToHex(value)}`;
     }
-    return `0x${buf.subarray(0, 32).toString("hex")}...(${buf.length} bytes)`;
+    return `0x${bytesToHex(value.subarray(0, 32))}...(${value.length} bytes)`;
   }
   if (Array.isArray(value)) {
     return value.map((v) => toJsonSafe(v, depth + 1));

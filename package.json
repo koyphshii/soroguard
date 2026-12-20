@@ -15,6 +15,7 @@
     "start": "tsx src/server/index.ts --serve-static",
     "cli": "tsx src/cli/index.ts",
     "testnet:proof": "tsx src/scripts/testnet-proof.ts",
+    "deploy:contract": "tsx src/scripts/deploy-contract.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

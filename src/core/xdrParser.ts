@@ -7,6 +7,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { decodeAuthEntry } from "./authInspector.js";
+import { bytesToHex } from "./bytes.js";
 import { decodeScAddress, decodeScVal, formatStroops, toJsonSafe } from "./scval.js";
 import type {
   BalanceDelta,
@@ -293,8 +294,8 @@ export function parseTransactionEnvelope(
   const memoType = innerTx.memo.type || "none";
   const memoValue =
     innerTx.memo.value !== null && innerTx.memo.value !== undefined
-      ? Buffer.isBuffer(innerTx.memo.value) || innerTx.memo.value instanceof Uint8Array
-        ? Buffer.from(innerTx.memo.value).toString("hex")
+      ? innerTx.memo.value instanceof Uint8Array
+        ? bytesToHex(innerTx.memo.value)
         : String(innerTx.memo.value)
       : undefined;
 
@@ -305,7 +306,7 @@ export function parseTransactionEnvelope(
 
   const parsed: ParsedTransaction = {
     envelopeType,
-    txHash: Buffer.from(tx.hash()).toString("hex"),
+    txHash: bytesToHex(tx.hash()),
     sourceAccount: innerTx.source,
     sequence: innerTx.sequence,
     feeStroops: Number(isFeeBump ? tx.fee : innerTx.fee),

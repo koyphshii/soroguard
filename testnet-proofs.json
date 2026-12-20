@@ -17,6 +17,36 @@
   },
   "transactions": [
     {
+      "label": "Deploy custom Soroban SoroGuardPolicyRegistry contract",
+      "type": "soroban_deploy_contract",
+      "contractId": "CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF",
+      "hash": "80fff440f212c04c5a3ffc2299c9443f115c582c267dc945fd24acc766fb5a96",
+      "status": "SUCCESS",
+      "verdict": "ALLOW",
+      "riskScore": 0,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/80fff440f212c04c5a3ffc2299c9443f115c582c267dc945fd24acc766fb5a96"
+    },
+    {
+      "label": "On-chain set_policy() (50 XLM cap, strict guards)",
+      "type": "soroban_invoke_contract",
+      "contractId": "CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF",
+      "hash": "fcf8d0cf19e0374eea692a54007f31343a292d7efb9029a393c9d10474f19e08",
+      "status": "SUCCESS",
+      "verdict": "ALLOW",
+      "riskScore": 0,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/fcf8d0cf19e0374eea692a54007f31343a292d7efb9029a393c9d10474f19e08"
+    },
+    {
+      "label": "On-chain record_verdict() anchoring BLOCK audit receipt",
+      "type": "soroban_invoke_contract",
+      "contractId": "CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF",
+      "hash": "82dbe7dc38f41d68d29e2e97a9879dc2465dd2cdecaf1e0be37547a0ba740102",
+      "status": "SUCCESS",
+      "verdict": "ALLOW",
+      "riskScore": 0,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/82dbe7dc38f41d68d29e2e97a9879dc2465dd2cdecaf1e0be37547a0ba740102"
+    },
+    {
       "label": "Approved Soroban Native XLM SAC transfer (5 XLM)",
       "type": "soroban_invoke_contract",
       "contractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
@@ -35,5 +65,18 @@
       "riskScore": 0,
       "explorerUrl": "https://stellar.expert/explorer/testnet/tx/dd7fd07b8bb4bd725846dc503a6c7be0ecce3973706ac01f895424d5c153e720"
     }
-  ]
+  ],
+  "policyRegistryContract": {
+    "contractId": "CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF",
+    "wasmHash": "afef834abf836629ffa47afc779b1e33e934fa41ffa15f3ee915a35cd4434bb5",
+    "wasmBytes": 8708,
+    "deployerAccount": "GDW7IYQ3ODCBQPZNYSZZMCELWPHHGFAHNVWDEDJAKM64EMTBIGJT4HEX",
+    "explorerContractUrl": "https://stellar.expert/explorer/testnet/contract/CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF",
+    "uploadTxHash": "f20c3a4d97c4a49aabe02b519ea8f33e8a278596b1ad62bd5412ba342bf859d1",
+    "deployTxHash": "80fff440f212c04c5a3ffc2299c9443f115c582c267dc945fd24acc766fb5a96",
+    "setPolicyTxHash": "fcf8d0cf19e0374eea692a54007f31343a292d7efb9029a393c9d10474f19e08",
+    "setTrustedTxHash": "634f4771068a46f585fe4c43f999a03cfe2efe8f4980fe6c4b93d21e59b8361a",
+    "recordVerdictTxHash": "82dbe7dc38f41d68d29e2e97a9879dc2465dd2cdecaf1e0be37547a0ba740102",
+    "anchoredSampleTxHash": "610ed1c2096eb25b0b8574c1f1e8823e407171336b1006dc22e7a4b76c5b8f6b"
+  }
 }

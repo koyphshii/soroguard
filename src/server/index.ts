@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import {
   analyzeTransactionHash,
   analyzeTransactionXdr,
+  fetchOnChainPolicy,
+  fetchOnChainReceipt,
   formatAuditReceiptMarkdown,
   POLICY_PRESETS,
   DEFAULT_POLICY,
@@ -89,6 +91,32 @@ const server = http.createServer(async (req, res) => {
       } else {
         sendJson(res, 200, { generated: false, transactions: [] });
       }
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/registry/policy") {
+      const contractId = url.searchParams.get("contractId") || "";
+      const owner = url.searchParams.get("owner") || "";
+      const network: NetworkName = url.searchParams.get("network") === "mainnet" ? "mainnet" : "testnet";
+      if (!contractId || !owner) {
+        sendJson(res, 400, { error: "Provide contractId and owner query parameters." });
+        return;
+      }
+      const data = await fetchOnChainPolicy(contractId, owner, network);
+      sendJson(res, 200, data);
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/registry/receipt") {
+      const contractId = url.searchParams.get("contractId") || "";
+      const txHash = url.searchParams.get("txHash") || "";
+      const network: NetworkName = url.searchParams.get("network") === "mainnet" ? "mainnet" : "testnet";
+      if (!contractId || !txHash) {
+        sendJson(res, 400, { error: "Provide contractId and txHash query parameters." });
+        return;
+      }
+      const data = await fetchOnChainReceipt(contractId, txHash, network);
+      sendJson(res, 200, data);
       return;
     }
 

@@ -19,26 +19,14 @@ import type {
   PolicyConfig,
 } from "../core/types.js";
 import type { ScenarioDescriptor } from "../server/scenarios.js";
-
-interface ProofRecord {
-  generated: boolean;
-  generatedAt?: string;
-  contractId?: string;
-  blockedSimulation?: {
-    scenario: string;
-    verdict: string;
-    riskScore: number;
-    findingIds: string[];
-  };
-  transactions: Array<{
-    label: string;
-    type: string;
-    hash: string;
-    status: string;
-    verdict: string;
-    explorerUrl: string;
-  }>;
-}
+import {
+  analyzeInputApi,
+  getProofs,
+  getScenarios,
+  loadOnChainPolicyApi,
+  runScenarioApi,
+  type ProofRecord,
+} from "./api.js";
 
 const INITIAL_POLICY: PolicyConfig = {
   maxOutflowXlm: 100,
@@ -95,21 +83,30 @@ export default function App() {
   const [copied, setCopied] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<"findings" | "diffs" | "auth" | "raw">("findings");
   const [proofs, setProofs] = useState<ProofRecord | null>(null);
+  const [registryStatus, setRegistryStatus] = useState<string>("");
+
+  async function loadOnChainPolicy() {
+    const reg = proofs?.policyRegistryContract;
+    if (!reg) return;
+    setRegistryStatus("Reading live Soroban contract...");
+    try {
+      const data = await loadOnChainPolicyApi(reg.contractId, reg.deployerAccount, "testnet");
+      if (data.found && data.policy) {
+        setPolicy(data.policy);
+        setRegistryStatus(
+          `Loaded live policy from contract (cap ${data.policy.maxOutflowXlm} XLM, ledger #${data.updatedLedger ?? "?"})`
+        );
+      } else {
+        setRegistryStatus("No policy registered for this account yet.");
+      }
+    } catch (e) {
+      setRegistryStatus(e instanceof Error ? e.message : String(e));
+    }
+  }
 
   useEffect(() => {
-    fetch("/api/scenarios")
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d.scenarios)) {
-          setScenarios(d.scenarios);
-        }
-      })
-      .catch(() => {});
-
-    fetch("/api/proofs")
-      .then((r) => r.json())
-      .then((d) => setProofs(d as ProofRecord))
-      .catch(() => {});
+    getScenarios().then(setScenarios).catch(() => {});
+    getProofs().then(setProofs).catch(() => {});
   }, []);
 
   async function runScenario(id: string) {
@@ -117,15 +114,9 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/scenarios/${encodeURIComponent(id)}/run`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ policy }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Scenario simulation failed");
+      const data = await runScenarioApi(id, policy);
       setReport(data.report);
-      setMarkdown(data.markdown || "");
+      setMarkdown(data.markdown);
       setInputText(data.report.rawXdr || "");
       setActiveTab("findings");
     } catch (e) {
@@ -146,20 +137,9 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const isHash = /^[0-9a-fA-F]{64}$/.test(cleaned);
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...(isHash ? { txHash: cleaned } : { xdr: cleaned }),
-          network,
-          policy,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Analysis failed");
+      const data = await analyzeInputApi({ input: cleaned, network, policy });
       setReport(data.report);
-      setMarkdown(data.markdown || "");
+      setMarkdown(data.markdown);
       setActiveTab("findings");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -310,6 +290,47 @@ export default function App() {
                   <CheckCircle2 size={14} /> Verified Testnet Proofs
                 </h3>
               </div>
+              {proofs.policyRegistryContract && (
+                <div
+                  style={{
+                    background: "rgba(56, 189, 248, 0.08)",
+                    border: "1px solid rgba(56, 189, 248, 0.3)",
+                    borderRadius: 8,
+                    padding: 10,
+                    marginBottom: 10,
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                    Live Soroban PolicyRegistry Contract
+                  </div>
+                  <div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--muted)", marginBottom: 8, wordBreak: "break-all" }}>
+                    {proofs.policyRegistryContract.contractId}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      style={{ padding: "5px 10px", fontSize: 11 }}
+                      onClick={loadOnChainPolicy}
+                    >
+                      Sync Policy From Contract
+                    </button>
+                    <a
+                      className="proof-link"
+                      href={proofs.policyRegistryContract.explorerContractUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Contract <ExternalLink size={11} style={{ verticalAlign: "middle" }} />
+                    </a>
+                  </div>
+                  {registryStatus && (
+                    <div style={{ fontSize: 11, color: "var(--allow)", marginTop: 6 }}>
+                      {registryStatus}
+                    </div>
+                  )}
+                </div>
+              )}
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {proofs.transactions.map((tx) => (
                   <div

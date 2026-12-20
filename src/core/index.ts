@@ -7,3 +7,4 @@ export * from "./stateDiff.js";
 export * from "./rpcSimulator.js";
 export * from "./rules.js";
 export * from "./analyzer.js";
+export * from "./registryClient.js";

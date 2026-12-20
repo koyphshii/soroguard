@@ -1,4 +1,5 @@
 import { Address, rpc, xdr } from "@stellar/stellar-sdk";
+import { bytesToHex } from "./bytes.js";
 import { decodeScAddress, decodeScVal, formatStroops, tryParseBigInt } from "./scval.js";
 import { MAINNET_NATIVE_XLM_SAC, TESTNET_NATIVE_XLM_SAC } from "./policy.js";
 import type { BalanceDelta, DecodedEvent, StateChangeItem } from "./types.js";
@@ -29,7 +30,7 @@ function summarizeLedgerKey(key: xdr.LedgerKey): {
       };
     }
     if (key.type === "contractCode") {
-      const hash = Buffer.from(key.contractCode.hash.toXdrObject()).toString("hex");
+      const hash = bytesToHex(key.contractCode.hash.toXdrObject());
       return {
         ledgerKeyType: "contractCode",
         keySummary: `wasm:${hash.slice(0, 16)}...`,
@@ -40,7 +41,7 @@ function summarizeLedgerKey(key: xdr.LedgerKey): {
       if (pk.type === "publicKeyTypeEd25519") {
         return {
           ledgerKeyType: "account",
-          keySummary: Address.account(Buffer.from(pk.ed25519.toXdrObject())).toString(),
+          keySummary: Address.account(pk.ed25519.toXdrObject()).toString(),
         };
       }
     }
@@ -162,7 +163,7 @@ export function decodeEventsAndBalances(
       const v0 = body.v0;
       const contractHash = ev.contractId;
       const contractId = contractHash
-        ? Address.contract(Buffer.from(contractHash.toXdrObject())).toString()
+        ? Address.contract(contractHash.toXdrObject()).toString()
         : undefined;
       const topics = (v0.topics || []).map((t: xdr.ScVal) => decodeScVal(t));
       const value = decodeScVal(v0.data);

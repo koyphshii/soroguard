@@ -1,6 +1,6 @@
 # SoroGuard
 
-Pre-flight transaction firewall, Soroban authorization tree inspector, and state-diff simulator for Stellar (Protocol 30 / `@stellar/stellar-sdk` 17.5).
+Pre-flight transaction firewall, Protocol 30 Soroban authorization tree inspector, state-diff simulator, and on-chain Policy Registry contract for Stellar (`@stellar/stellar-sdk` 17.5 + `soroban-sdk` 30.1).
 
 ## Problem
 
@@ -11,11 +11,32 @@ Stellar and Soroban wallets still ask users, DAO multisig signers, and developer
 - an `AccountMerge` draining 100% of remaining XLM with no expiration timebound (`maxTime = 0`)
 - an unexpected contract WASM upgrade or an archived ledger entry that will fail on-chain without restoration
 
-SoroGuard intercepts any Stellar or Soroban transaction XDR (or on-chain tx hash) before signing, simulates it live against Soroban RPC (`simulateTransaction`), decodes state diffs, token balance deltas, and recursive Protocol 30 authorization trees (`sorobanCredentialsAddress`, `AddressV2`, `AddressWithDelegates`), runs 12 deterministic security rules against a configurable policy, and returns an `ALLOW`, `WARN`, or `BLOCK` verdict with an exportable audit receipt.
+SoroGuard intercepts any Stellar or Soroban transaction XDR (or on-chain tx hash) before signing, simulates it live against Soroban RPC (`simulateTransaction`), decodes state diffs, token balance deltas, and recursive Protocol 30 authorization trees (`sourceAccount`, `address`, `addressV2`, `addressWithDelegates`), loads optional account policies straight from our deployed **SoroGuardPolicyRegistry** Soroban smart contract, evaluates 12 deterministic security rules, and returns an `ALLOW`, `WARN`, or `BLOCK` verdict with an exportable audit receipt.
+
+## Live on Stellar Testnet (Protocol 30)
+
+### 1. Custom Soroban Smart Contract: `SoroGuardPolicyRegistry`
+Built with `soroban-sdk = "30.1.0"` and `stellar-cli 30.1.0` (`8,708 bytes` optimized `wasm32v1-none`):
+- **Contract ID:** `CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF`
+- **Explorer:** https://stellar.expert/explorer/testnet/contract/CCIWLQY7WKCIDIB4KZK6QYYHFB7QSSB5XTRQVMQNYRH4P7PEET2RN4AF
+- **WASM Hash:** `afef834abf836629ffa47afc779b1e33e934fa41ffa15f3ee915a35cd4434bb5`
+- **Deployer / Demo Policy Owner:** `GDW7IYQ3ODCBQPZNYSZZMCELWPHHGFAHNVWDEDJAKM64EMTBIGJT4HEX`
+- **Verified On-Chain Transactions:**
+  - WASM upload: https://stellar.expert/explorer/testnet/tx/f20c3a4d97c4a49aabe02b519ea8f33e8a278596b1ad62bd5412ba342bf859d1
+  - Contract deploy: https://stellar.expert/explorer/testnet/tx/80fff440f212c04c5a3ffc2299c9443f115c582c267dc945fd24acc766fb5a96
+  - `set_policy()` (50 XLM cap, 250 token approval cap, strict guards): https://stellar.expert/explorer/testnet/tx/fcf8d0cf19e0374eea692a54007f31343a292d7efb9029a393c9d10474f19e08
+  - `set_trusted_contract()` (allowlisting Testnet Native XLM SAC): https://stellar.expert/explorer/testnet/tx/634f4771068a46f585fe4c43f999a03cfe2efe8f4980fe6c4b93d21e59b8361a
+  - `record_verdict()` (anchoring `BLOCK` 50/100 audit receipt on-chain): https://stellar.expert/explorer/testnet/tx/82dbe7dc38f41d68d29e2e97a9879dc2465dd2cdecaf1e0be37547a0ba740102
+
+### 2. End-to-End Pre-Flight Firewall Proofs (`testnet-proofs.json`)
+- **Soroban Native XLM SAC Contract:** `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+- **Blocked pre-flight simulation (never broadcast):** `infinite-approval-attack` -> `BLOCK` (`50/100`, triggered `SG-04`)
+- **Approved & confirmed Soroban SAC `transfer` (5 XLM):** https://stellar.expert/explorer/testnet/tx/cb497579cd50f643cf7396129ee60dd41b8d7ace276e61f3a8f8b4f95183fc1a
+- **Approved & confirmed classic XLM payment (2 XLM):** https://stellar.expert/explorer/testnet/tx/dd7fd07b8bb4bd725846dc503a6c7be0ecce3973706ac01f895424d5c153e720
 
 ## How to run
 
-Requires Node.js 20+ (tested on Node 22). No API keys or secrets are needed; all live simulations hit public Stellar Testnet/Mainnet RPC and Horizon endpoints.
+Requires Node.js 20+ (tested on Node 22). No API keys or secrets are needed; all live simulations and contract reads hit public Stellar Testnet/Mainnet RPC and Horizon endpoints.
 
 ```bash
 npm install
@@ -26,15 +47,18 @@ That starts both:
 - Web console: `http://localhost:5173`
 - Local API server: `http://127.0.0.1:8787`
 
-Click any of the 6 **Live Testnet Scenarios** on the left sidebar (which auto-fund an ephemeral Testnet account via Friendbot and run real `simulateTransaction` calls against `https://soroban-testnet.stellar.org`), or paste any base64 Transaction Envelope XDR / 64-char tx hash.
+In the UI, you can:
+1. Click **Sync Policy From Contract** under Verified Testnet Proofs to fetch the live on-chain policy from `CCIWLQY7...N4AF` on Stellar Testnet.
+2. Click any of the 6 **Live Testnet Scenarios** (auto-funded via Friendbot and simulated live against `https://soroban-testnet.stellar.org`).
+3. Paste any base64 Transaction Envelope XDR or 64-character Testnet/Mainnet transaction hash.
 
 ### Other commands
 
 ```bash
-# Run full unit test suite (15 tests covering all 12 rules, ScVal decoding, auth trees, policy presets)
+# TypeScript unit tests (15 tests covering all 12 rules, ScVal decoding, auth trees, policy presets)
 npm test
 
-# Typecheck & build production bundle
+# Typecheck & build production bundle (also browser-standalone compatible for static hosting)
 npm run typecheck
 npm run build
 
@@ -47,23 +71,14 @@ npm run cli -- inspect cb497579cd50f643cf7396129ee60dd41b8d7ace276e61f3a8f8b4f95
 # Run a live Testnet attack scenario from the CLI (exits 0=ALLOW, 2=WARN, 3=BLOCK)
 npm run cli -- scenario infinite-approval-attack
 
-# Execute live end-to-end Stellar Testnet proof (blocks malicious tx, broadcasts approved SAC + classic txs)
+# Execute live end-to-end Stellar Testnet proof
 npm run testnet:proof
+
+# Run Soroban Rust smart contract unit tests & build optimized WASM (requires Rust + stellar-cli 30.x)
+cd contracts/policy-registry
+cargo test
+stellar contract build
 ```
-
-## Verified Stellar Testnet on-chain proof
-
-Generated via `npm run testnet:proof` (saved in `testnet-proofs.json`):
-
-- **Network:** Stellar Testnet (`https://soroban-testnet.stellar.org`)
-- **Soroban SAC Contract:** `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` (Testnet Native XLM SAC)
-- **Blocked pre-flight simulation (never broadcast):** `infinite-approval-attack` -> `BLOCK` (`50/100`, triggered `SG-04`)
-- **Approved & confirmed Soroban SAC `transfer` (5 XLM):**
-  - Tx Hash: `cb497579cd50f643cf7396129ee60dd41b8d7ace276e61f3a8f8b4f95183fc1a`
-  - Explorer: https://stellar.expert/explorer/testnet/tx/cb497579cd50f643cf7396129ee60dd41b8d7ace276e61f3a8f8b4f95183fc1a
-- **Approved & confirmed classic XLM payment (2 XLM):**
-  - Tx Hash: `dd7fd07b8bb4bd725846dc503a6c7be0ecce3973706ac01f895424d5c153e720`
-  - Explorer: https://stellar.expert/explorer/testnet/tx/dd7fd07b8bb4bd725846dc503a6c7be0ecce3973706ac01f895424d5c153e720
 
 ## Security rules (SG-01 to SG-12)
 
@@ -84,13 +99,9 @@ Generated via `npm run testnet:proof` (saved in `testnet-proofs.json`):
 
 ## Architecture
 
-- `src/core/`: Pure TypeScript engine (`xdrParser`, `scval`, `authInspector`, `stateDiff`, `rpcSimulator`, `rules`, `policy`, `analyzer`) usable as a library, CLI, or HTTP backend.
-- `src/server/`: Zero-framework Node HTTP API (`/api/analyze`, `/api/scenarios`, `/api/proofs`, `/api/health`) and live Stellar Testnet scenario builder.
+- `contracts/policy-registry/`: Protocol 30 Soroban Rust smart contract (`SoroGuardPolicyRegistry`) storing per-account firewall policies, bounded contract allowlists (max 64), and anchored pre-flight `AuditReceipt` verdicts with persistent TTL extension and typed contract events (`PolicyUpdated`, `TrustUpdated`, `VerdictAnchored`).
+- `src/core/`: Pure TypeScript engine (`xdrParser`, `scval`, `authInspector`, `stateDiff`, `rpcSimulator`, `registryClient`, `rules`, `policy`, `analyzer`) runnable in Node or directly in the browser.
+- `src/server/`: Zero-framework Node HTTP API (`/api/analyze`, `/api/scenarios`, `/api/registry/policy`, `/api/registry/receipt`, `/api/proofs`, `/api/health`).
 - `src/cli/`: CI/CD and developer CLI with deterministic exit codes (`0` ALLOW, `2` WARN, `3` BLOCK) and JSON/Markdown output.
-- `src/web/`: Vite + React security console with live scenario simulation, policy editor, balance/state-diff tables, auth-tree visualizer, and Markdown audit receipt export.
-- `tests/`: Vitest unit test suite covering ScVal decoding, nested Protocol 30 auth entries, policy presets, and all 12 rules.
-
-## Scope & honest notes
-
-- SoroGuard inspects arbitrary Stellar/Soroban transactions and interacts directly with the live Testnet Native XLM SAC contract (`CDLZFC3S...YSC`); it does not deploy a separate custom Rust contract because firewall enforcement runs pre-flight before signing.
-- Mainnet and Testnet RPC lookups rely on public endpoints (`soroban-testnet.stellar.org`, `mainnet.sorobanrpc.com`, and Horizon). Offline static inspection works without network access via `--offline`.
+- `src/web/`: Vite + React security console with live on-chain policy sync, 6 live Testnet scenarios, balance/state-diff tables, auth-tree visualizer, and Markdown audit receipt export.
+- `tests/`: Vitest unit test suite + Rust `cargo test` suite, both verified in GitHub Actions CI.
